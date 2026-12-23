@@ -69,11 +69,14 @@ func (b *DropboxBackup) Notice(ctx context.Context) {
 	}
 	_, _ = b.edits.DropOtherAccounts(ctx, keep)
 	b.sweepHeld(ctx)
-	if b.d == nil || b.d.appKey() == "" || b.d.looksLikeCopy(ctx) {
+	if b.d.appKey() == "" {
 		return
 	}
 	c, err := b.d.store.Get(ctx)
 	if err != nil || !c.Connected || c.AccountID == "" || c.State == store.DropboxStateReconnect {
+		return
+	}
+	if b.d.looksLikeCopy(ctx) { // after the connection check: it reads this computer's id, which starts a program on Windows and macOS
 		return
 	}
 	if battery, metered := b.power(); battery || metered {

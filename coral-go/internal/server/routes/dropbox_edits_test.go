@@ -65,6 +65,31 @@ func (be *backupEnv) hasRecord(digest string) bool {
 	return found
 }
 
+// The worker runs on every Coral, most of them never connected to Dropbox, and reading this computer's id starts a program on Windows and macOS.
+// Mutant: Notice compares the machine before it checks that Dropbox is connected.
+func TestNoticeReadsTheMachineIDOnlyWhileConnected(t *testing.T) {
+	be, _ := newDropboxEditEnv(t, 1)
+	reads := 0
+	be.h.dbx.machineID = func() (string, error) { reads++; return be.machine, nil }
+	be.notice()
+	require.Positive(t, reads, "connected: the copy check runs")
+
+	require.NoError(t, be.h.dbx.store.Disconnect(context.Background()))
+	reads = 0
+	be.notice()
+	assert.Zero(t, reads, "not connected: there is nothing to compare")
+}
+
+// Mutant: Notice does not check looksLikeCopy.
+func TestNoticeAsksDropboxNothingFromACopy(t *testing.T) {
+	be, ds := newDropboxEditEnv(t, 1)
+	be.dbx.edit(be.versionFile(ds[0]), []byte("# doc 0, edited in Dropbox\n"))
+	be.setMachine("machine-2") // this data folder now runs on another machine: it looks like a copy
+	be.notice()
+	assert.Empty(t, be.dbx.downloads)
+	assert.Empty(t, be.open())
+}
+
 // Mutants: an edit is not fetched; it gets an upload record; the original changes.
 func TestAnEditIsHeldWithNoRecordAndTheOriginalUntouched(t *testing.T) {
 	be, ds := newDropboxEditEnv(t, 2)

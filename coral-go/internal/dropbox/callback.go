@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/subgentic/coral/internal/auth"
+	"github.com/subgentic/coral/internal/executil"
 	"github.com/subgentic/coral/internal/safego"
 )
 
@@ -100,7 +101,7 @@ var ioregUUID = regexp.MustCompile(`"IOPlatformUUID"\s*=\s*"([0-9A-Fa-f-]{36})"`
 func MachineID() (string, error) {
 	switch runtime.GOOS {
 	case "darwin":
-		out, err := exec.Command("/usr/sbin/ioreg", "-rd1", "-c", "IOPlatformExpertDevice").Output()
+		out, err := exec.Command("/usr/sbin/ioreg", "-rd1", "-c", "IOPlatformExpertDevice").Output() // consoletest:allow macOS only: never run on Windows
 		if err != nil {
 			return "", err
 		}
@@ -118,7 +119,8 @@ func MachineID() (string, error) {
 		if root == "" {
 			root = `C:\Windows`
 		}
-		out, err := exec.Command(filepath.Join(root, "System32", "reg.exe"), "query", `HKLM\SOFTWARE\Microsoft\Cryptography`, "/v", "MachineGuid").Output()
+		// Hidden: the server has no console of its own, so a plain start opens a console window, which takes the focus and minimizes a full-screen app.
+		out, err := executil.Command(context.Background(), filepath.Join(root, "System32", "reg.exe"), "query", `HKLM\SOFTWARE\Microsoft\Cryptography`, "/v", "MachineGuid").Output()
 		if err != nil {
 			return "", err
 		}

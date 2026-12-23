@@ -12,10 +12,10 @@ import (
 )
 
 // A Coral with no console of its own (the tray's server, a scheduled task) gives every console program it starts a visible console window, unless the start says otherwise (#211, #383).
-// In the updater and the routes that run it, and in the test helpers that start programs, each program started with exec.Command / exec.CommandContext must be assigned to a variable that the same function hides: HideWindow(cmd), or
+// In the updater and the routes that run it, in the Dropbox sign-in (its worker reads this computer's id every five minutes), and in the test helpers that start programs, each program started with exec.Command / exec.CommandContext must be assigned to a variable that the same function hides: HideWindow(cmd), or
 // cmd.SysProcAttr set with HideWindow, CREATE_NO_WINDOW or DETACHED_PROCESS (executil.Command does it itself). A start that needs none says why with a trailing "consoletest:allow <reason>" comment on its line.
 // The agent CLI starts are checked by nocwd_lint_test.go; the other packages' product code is not in this list yet.
-var consoleLintedDirs = []string{"server/routes", "updater", "linktest", "startup/locktest"}
+var consoleLintedDirs = []string{"server/routes", "updater", "dropbox", "linktest", "startup/locktest"}
 
 func TestWindowsProgramStartsInTheUpdaterAndItsCallersAreHidden(t *testing.T) {
 	ctxt := build.Default
